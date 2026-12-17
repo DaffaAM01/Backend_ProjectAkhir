@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\DetailProdukController;
 use App\Http\Controllers\Api\ProdukController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,4 +16,5 @@ Route::prefix('admin')->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('produk', ProdukController::class);
+    Route::apiResource('detail-produk', DetailProdukController::class);
 });
