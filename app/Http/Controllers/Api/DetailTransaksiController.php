@@ -256,11 +256,17 @@ class DetailTransaksiController extends Controller
     }
 
     private function resolveHargaSatuan(DetailProduk $detailProduk): float
-    {
-        $produk = $detailProduk->produk;
+{
+    $produk = $detailProduk->produk;
 
-        return (float) ($produk?->harga ?? $produk?->harga_satuan ?? $detailProduk->harga ?? 0);
-    }
+    return (float) (
+        $produk?->harga_produk
+        ?? $produk?->harga
+        ?? $produk?->harga_satuan
+        ?? $detailProduk->harga
+        ?? 0
+    );
+}
 
     private function recalculateTotal(Transaksi $transaksi): void
     {
