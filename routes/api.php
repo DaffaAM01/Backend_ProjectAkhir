@@ -1,11 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminAuthController;
-use App\Http\Controllers\Api\DetailProdukController;
-use App\Http\Controllers\Api\PelangganController;
-use App\Http\Controllers\Api\PelangganAuthController;
-use App\Http\Controllers\Api\TransaksiController;
-
+use App\Http\Controllers\Api\DetailTransaksiController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function () {
@@ -17,6 +13,7 @@ Route::prefix('admin')->group(function () {
     });
 });
 Route::middleware('auth:sanctum')->group(function () {
+<<<<<<< HEAD
     Route::apiResource('detail-produk', DetailProdukController::class);
 });
 Route::prefix('pelanggan')->group(function () {
@@ -33,4 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('transaksi', TransaksiController::class);
+=======
+    Route::apiResource('detail-transaksi', DetailTransaksiController::class);
+>>>>>>> fitur/crud-detail-transaksi
 });
