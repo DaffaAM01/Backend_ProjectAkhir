@@ -66,7 +66,7 @@ class DetailTransaksiController extends Controller
 
                 $jumlahBeli = (int) $validated['jumlah_beli'];
 
-                if ($this->isSelesai($transaksi->status_transaksi)) {
+                if ($this->isStockReserved($transaksi->status_transaksi)) {
                     if ($detailProduk->stok < $jumlahBeli) {
                         throw ValidationException::withMessages([
                             'jumlah_beli' => ["Stok detail produk tidak mencukupi (sisa {$detailProduk->stok})."],
@@ -129,7 +129,7 @@ class DetailTransaksiController extends Controller
                 $newDetailId = (int) ($validated['id_detail'] ?? $oldDetailId);
                 $newQty = (int) ($validated['jumlah_beli'] ?? $oldQty);
 
-                if ($this->isSelesai($transaksi->status_transaksi)) {
+                if ($this->isStockReserved($transaksi->status_transaksi)) {
                     if ($oldDetailId === $newDetailId) {
                         $produk = DetailProduk::where('id_detail', $oldDetailId)
                             ->lockForUpdate()
@@ -168,6 +168,7 @@ class DetailTransaksiController extends Controller
 
                 $produkAktif = DetailProduk::with('produk')
                     ->where('id_detail', $newDetailId)
+                    ->lockForUpdate()
                     ->firstOrFail();
                 $subtotal = $this->resolveHargaSatuan($produkAktif) * $newQty;
 
@@ -218,7 +219,7 @@ class DetailTransaksiController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if ($transaksi && $this->isSelesai($transaksi->status_transaksi)) {
+            if ($transaksi && $this->isStockReserved($transaksi->status_transaksi)) {
                 $produk = DetailProduk::where('id_detail', $detail->id_detail)
                     ->lockForUpdate()
                     ->first();
@@ -250,23 +251,23 @@ class DetailTransaksiController extends Controller
         ], 200);
     }
 
-    private function isSelesai(?string $status): bool
+    private function isStockReserved(?string $status): bool
     {
-        return strtolower(trim((string) $status)) === 'selesai';
+        return in_array(strtolower(trim((string) $status)), ['pending', 'proses', 'selesai'], true);
     }
 
     private function resolveHargaSatuan(DetailProduk $detailProduk): float
-{
-    $produk = $detailProduk->produk;
+    {
+        $produk = $detailProduk->produk;
 
-    return (float) (
-        $produk?->harga_produk
-        ?? $produk?->harga
-        ?? $produk?->harga_satuan
-        ?? $detailProduk->harga
-        ?? 0
-    );
-}
+        return (float) (
+            $produk?->harga_produk
+            ?? $produk?->harga
+            ?? $produk?->harga_satuan
+            ?? $detailProduk->harga
+            ?? 0
+        );
+    }
 
     private function recalculateTotal(Transaksi $transaksi): void
     {
