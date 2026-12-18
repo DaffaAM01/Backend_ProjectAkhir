@@ -1,12 +1,17 @@
 <?php
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\DetailProdukController;
 <<<<<<< HEAD
 use App\Http\Controllers\Api\ProdukController;
 =======
 >>>>>>> fitur/crud-detail-produk
+=======
+use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\PelangganController;
+>>>>>>> fitur/crud-pelanggan
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function () {
@@ -17,6 +22,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/logout', [AdminAuthController::class, 'logout']);
     });
 });
+<<<<<<< HEAD
 
 Route::middleware('auth:sanctum')->group(function () {
 <<<<<<< HEAD
@@ -39,3 +45,8 @@ Route::prefix('pelanggan')->group(function () {
     });
 });
 >>>>>>> fitur/login-pelanggan
+=======
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('pelanggan', PelangganController::class);
+});
+>>>>>>> fitur/crud-pelanggan

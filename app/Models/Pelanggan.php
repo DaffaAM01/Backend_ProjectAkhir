@@ -5,11 +5,9 @@ namespace App\Models;
 use App\Models\Transaksi;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Laravel\Sanctum\HasApiTokens;
 
 class Pelanggan extends Authenticatable
 {
-    use HasApiTokens;
     protected $table = 'tb_pelanggan';
 
     protected $primaryKey = 'id_pelanggan';
