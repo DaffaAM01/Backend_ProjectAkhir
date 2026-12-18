@@ -27,14 +27,14 @@ class PelangganController extends Controller
             'nama_pelanggan' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:tb_pelanggan,email'],
             'password' => ['required', 'string', 'min:6'],
-            'no_hp' => ['required', 'string', 'max:20'],
+            'no_telepon' => ['required', 'string', 'max:20'],
         ]);
 
         $pelanggan = Pelanggan::create([
             'nama_pelanggan' => $validated['nama_pelanggan'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'no_hp' => $validated['no_hp'],
+            'no_telepon' => $validated['no_telepon'],
         ]);
 
         return response()->json([
@@ -82,7 +82,7 @@ class PelangganController extends Controller
                 Rule::unique('tb_pelanggan', 'email')->ignore($pelanggan->id_pelanggan, 'id_pelanggan'),
             ],
             'password' => ['sometimes', 'nullable', 'string', 'min:6'],
-            'no_hp' => ['sometimes', 'required', 'string', 'max:20'],
+            'no_telepon' => ['sometimes', 'required', 'string', 'max:20'],
         ]);
 
         if (array_key_exists('password', $validated)) {
