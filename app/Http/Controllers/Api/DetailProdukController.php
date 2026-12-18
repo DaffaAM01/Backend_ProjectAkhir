@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DetailProduk;
+use App\Models\DetailTransaksi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DetailProdukController extends Controller
 {
@@ -25,27 +27,36 @@ class DetailProdukController extends Controller
     {
         $validated = $request->validate([
             'id_produk' => ['required', 'integer', 'exists:tb_produk,id_produk'],
-            'kategori' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'foto_produk' => ['nullable', 'string', 'max:255'],
             'stok' => ['required', 'integer', 'min:0'],
         ]);
 
-        $sudahAda = DetailProduk::where('id_produk', $validated['id_produk'])->exists();
-        if ($sudahAda) {
+        $detail = DB::transaction(function () use ($validated) {
+            $sudahAda = DetailProduk::where('id_produk', $validated['id_produk'])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($sudahAda) {
+                return null;
+            }
+
+            return DetailProduk::create([
+                'id_produk' => $validated['id_produk'],
+                'kategori' => $validated['kategori'] ?? null,
+                'deskripsi' => $validated['deskripsi'] ?? null,
+                'foto_produk' => $validated['foto_produk'] ?? null,
+                'stok' => (int) $validated['stok'],
+            ]);
+        });
+
+        if (! $detail) {
             return response()->json([
                 'success' => false,
                 'message' => 'Detail produk untuk produk ini sudah ada. Gunakan endpoint update untuk mengubahnya.',
             ], 409);
         }
-
-        $detail = DetailProduk::create([
-            'id_produk' => $validated['id_produk'],
-            'kategori' => $validated['kategori'] ?? null,
-            'deskripsi' => $validated['deskripsi'] ?? null,
-            'foto_produk' => $validated['foto_produk'] ?? null,
-            'stok' => $validated['stok'],
-        ]);
 
         return response()->json([
             'success' => true,
@@ -83,7 +94,7 @@ class DetailProdukController extends Controller
         }
 
         $validated = $request->validate([
-            'kategori' => ['nullable', 'string', 'max:100'],
+            'kategori' => ['nullable', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'foto_produk' => ['nullable', 'string', 'max:255'],
             'stok' => ['sometimes', 'required', 'integer', 'min:0'],
@@ -107,6 +118,14 @@ class DetailProdukController extends Controller
                 'success' => false,
                 'message' => 'Detail produk tidak ditemukan.',
             ], 404);
+        }
+
+        $dipakaiTransaksi = DetailTransaksi::where('id_detail', $detail->id_detail)->exists();
+        if ($dipakaiTransaksi) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Detail produk tidak dapat dihapus karena sudah dipakai pada transaksi.',
+            ], 409);
         }
 
         $detail->delete();
