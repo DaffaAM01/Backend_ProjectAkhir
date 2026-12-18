@@ -78,7 +78,7 @@ class TransaksiController extends Controller
 
                     $jumlahBeli = (int) $item['jumlah_beli'];
 
-                    if ($status === 'selesai') {
+                    if ($this->isStockReserved($status)) {
                         if ($detailProduk->stok < $jumlahBeli) {
                             throw ValidationException::withMessages([
                                 'items' => ["Stok detail produk ID {$detailProduk->id_detail} tidak mencukupi (sisa {$detailProduk->stok})."],
@@ -87,7 +87,7 @@ class TransaksiController extends Controller
                         $detailProduk->decrement('stok', $jumlahBeli);
                     }
 
-                    $hargaSatuan = (float) ($detailProduk->produk?->harga ?? $detailProduk->harga ?? 0);
+                    $hargaSatuan = $this->resolveHargaSatuan($detailProduk);
                     $subtotal = $hargaSatuan * $jumlahBeli;
                     $totalBayar += $subtotal;
 
@@ -156,10 +156,13 @@ class TransaksiController extends Controller
                     return null;
                 }
 
-                $statusLama = strtolower((string) $transaksi->status_transaksi);
+                $statusLama = strtolower(trim((string) $transaksi->status_transaksi));
                 $statusBaru = $validated['status_transaksi'];
 
-                if ($statusLama !== 'selesai' && $statusBaru === 'selesai') {
+                $wasReserved = $this->isStockReserved($statusLama);
+                $willReserve = $this->isStockReserved($statusBaru);
+
+                if (! $wasReserved && $willReserve) {
                     foreach ($transaksi->detailTransaksi as $item) {
                         $detailProduk = DetailProduk::where('id_detail', $item->id_detail)
                             ->lockForUpdate()
@@ -173,7 +176,7 @@ class TransaksiController extends Controller
 
                         $detailProduk->decrement('stok', $item->jumlah_beli);
                     }
-                } elseif ($statusLama === 'selesai' && $statusBaru !== 'selesai') {
+                } elseif ($wasReserved && ! $willReserve) {
                     foreach ($transaksi->detailTransaksi as $item) {
                         $detailProduk = DetailProduk::where('id_detail', $item->id_detail)
                             ->lockForUpdate()
@@ -231,7 +234,7 @@ class TransaksiController extends Controller
                 return false;
             }
 
-            if (strtolower((string) $transaksi->status_transaksi) === 'selesai') {
+            if ($this->isStockReserved($transaksi->status_transaksi)) {
                 foreach ($transaksi->detailTransaksi as $item) {
                     $detailProduk = DetailProduk::where('id_detail', $item->id_detail)
                         ->lockForUpdate()
@@ -260,6 +263,24 @@ class TransaksiController extends Controller
             'success' => true,
             'message' => 'Transaksi berhasil dihapus.',
         ], 200);
+    }
+
+    private function isStockReserved(?string $status): bool
+    {
+        return in_array(strtolower(trim((string) $status)), ['pending', 'proses', 'selesai'], true);
+    }
+
+    private function resolveHargaSatuan(DetailProduk $detailProduk): float
+    {
+        $produk = $detailProduk->produk;
+
+        return (float) (
+            $produk?->harga_produk
+            ?? $produk?->harga
+            ?? $produk?->harga_satuan
+            ?? $detailProduk->harga
+            ?? 0
+        );
     }
 
     private function formatStatusForDb(string $status): string
