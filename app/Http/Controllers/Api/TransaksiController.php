@@ -29,8 +29,12 @@ class TransaksiController extends Controller
         ], 200);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
+        if ($denied = $this->ensureAdmin($request)) {
+            return $denied;
+        }
+
         $transaksi = Transaksi::with(['pelanggan', 'admin', 'detailTransaksi.detailProduk.produk'])
             ->find($id);
 
@@ -57,7 +61,6 @@ class TransaksiController extends Controller
 
         $validated = $request->validate([
             'id_pelanggan' => ['required', 'integer', 'exists:tb_pelanggan,id_pelanggan'],
-            'id_admin' => ['nullable', 'integer', 'exists:tb_admin,id_admin'],
             'tanggal_transaksi' => ['nullable', 'date'],
             'status_transaksi' => ['required', Rule::in(['pending', 'proses', 'selesai', 'batal'])],
             'items' => ['required', 'array', 'min:1'],
@@ -68,7 +71,7 @@ class TransaksiController extends Controller
         try {
             $transaksi = $this->createTransaksiInternal([
                 'id_pelanggan' => (int) $validated['id_pelanggan'],
-                'id_admin' => $validated['id_admin'] ?? $request->user()?->id_admin,
+                'id_admin' => $request->user()?->id_admin,
                 'tanggal_transaksi' => $validated['tanggal_transaksi'] ?? now(),
                 'status_transaksi' => $validated['status_transaksi'],
                 'items' => $validated['items'],
@@ -92,6 +95,10 @@ class TransaksiController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
+        if ($denied = $this->ensureAdmin($request)) {
+            return $denied;
+        }
+
         $request->merge([
             'status_transaksi' => $request->filled('status_transaksi')
                 ? strtolower((string) $request->input('status_transaksi'))
@@ -100,7 +107,6 @@ class TransaksiController extends Controller
 
         $validated = $request->validate([
             'status_transaksi' => ['required', Rule::in(['pending', 'proses', 'selesai', 'batal'])],
-            'id_admin' => ['nullable', 'integer', 'exists:tb_admin,id_admin'],
         ]);
 
         $statusLama = null;
@@ -150,10 +156,9 @@ class TransaksiController extends Controller
                     'status_transaksi' => $this->formatStatusForDb($statusBaru),
                 ];
 
-                if (array_key_exists('id_admin', $validated) && $validated['id_admin'] !== null) {
-                    $updatePayload['id_admin'] = $validated['id_admin'];
-                } elseif ($request->user()?->id_admin && ! $transaksi->id_admin) {
-                    $updatePayload['id_admin'] = $request->user()->id_admin;
+                $adminId = $request->user()?->id_admin;
+                if ($adminId && ! $transaksi->id_admin) {
+                    $updatePayload['id_admin'] = $adminId;
                 }
 
                 $transaksi->update($updatePayload);
@@ -496,11 +501,35 @@ class TransaksiController extends Controller
             $wa->send(
                 $noPelanggan,
                 "Halo {$namaPelanggan},\n"
-                . "Pesanan kamu {$kodeTransaksi} sudah kami terima.\n"
-                . "Total: {$totalFormatted}\n"
-                . "Status: {$transaksi->status_transaksi}\n\n"
-                . "Terima kasih sudah berbelanja."
+                    . "Pesanan kamu {$kodeTransaksi} sudah kami terima.\n"
+                    . "Total: {$totalFormatted}\n"
+                    . "Status: {$transaksi->status_transaksi}\n\n"
+                    . "Terima kasih sudah berbelanja."
             );
         }
+    }
+    private function ensureAdmin(Request $request): ?JsonResponse
+    {
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
+
+        if (! $user instanceof Admin || ! $token) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini khusus untuk admin.',
+            ], 403);
+        }
+
+        $abilities = is_array($token->abilities ?? null) ? $token->abilities : [];
+        $hasAdminRole = in_array('*', $abilities, true) || in_array('role:admin', $abilities, true);
+
+        if (! $hasAdminRole) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Role admin diperlukan.',
+            ], 403);
+        }
+
+        return null;
     }
 }

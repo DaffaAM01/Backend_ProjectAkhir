@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->group(function () {
     Route::post('/login', [AdminAuthController::class, 'login']);
 
-    Route::middleware(['auth:sanctum', 'abilities:role:admin'])->group(function () {
+    Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('/me', [AdminAuthController::class, 'me']);
         Route::post('/logout', [AdminAuthController::class, 'logout']);
     });
@@ -25,7 +25,7 @@ Route::prefix('pelanggan')->group(function () {
     Route::post('/register', [PelangganAuthController::class, 'register']);
     Route::post('/login', [PelangganAuthController::class, 'login']);
 
-    Route::middleware(['auth:sanctum', 'abilities:role:pelanggan'])->group(function () {
+    Route::middleware(['auth:sanctum', 'role:pelanggan'])->group(function () {
         Route::get('/me', [PelangganAuthController::class, 'me']);
         Route::post('/logout', [PelangganAuthController::class, 'logout']);
     });
@@ -36,14 +36,14 @@ Route::apiResource('produk', ProdukController::class)->only(['index', 'show']);
 Route::apiResource('detail-produk', DetailProdukController::class)->only(['index', 'show']);
 
 // Endpoint khusus Pelanggan
-Route::middleware(['auth:sanctum', 'abilities:role:pelanggan'])->group(function () {
+Route::middleware(['auth:sanctum', 'role:pelanggan'])->group(function () {
     Route::post('/checkout', [TransaksiController::class, 'checkout']);
     Route::get('/riwayat-transaksi', [TransaksiController::class, 'riwayat']);
     Route::get('/riwayat-transaksi/{id}', [TransaksiController::class, 'riwayatDetail']);
 });
 
 // Endpoint khusus Admin
-Route::middleware(['auth:sanctum', 'abilities:role:admin'])->group(function () {
+Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::apiResource('pelanggan', PelangganController::class);
     Route::apiResource('transaksi', TransaksiController::class);
     Route::apiResource('detail-transaksi', DetailTransaksiController::class);

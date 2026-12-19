@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureRole;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,11 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
    ->withMiddleware(function (Middleware $middleware) {
-    $middleware->alias([
-        'ability' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
-        'abilities' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
-    ]);
-})
+        $middleware->alias([
+            'role' => EnsureRole::class,
+        ]);
+    })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (AccessDeniedHttpException|AuthorizationException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak.',
+                ], 403);
+            }
+        });
     })->create();
