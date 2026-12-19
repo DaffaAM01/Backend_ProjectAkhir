@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\DetailProdukController;
 use App\Http\Controllers\Api\DetailTransaksiController;
 use App\Http\Controllers\Api\PelangganAuthController;
@@ -28,6 +29,9 @@ Route::prefix('pelanggan')->group(function () {
 });
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('pelanggan', PelangganController::class);
+    Route::post('/checkout', [TransaksiController::class, 'checkout']);
+    Route::get('/riwayat-transaksi', [TransaksiController::class, 'riwayat']);
+    Route::get('/riwayat-transaksi/{id}', [TransaksiController::class, 'riwayatDetail']);
 });
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('transaksi', TransaksiController::class);
@@ -40,4 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('detail-produk', DetailProdukController::class);
+});
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('admin', AdminController::class);
 });

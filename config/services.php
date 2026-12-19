@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // config/services.php
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN'),
+        'admin_targets' => env('ADMIN_WHATSAPP_TARGETS', ''),
+    ],
 ];

@@ -26,10 +26,14 @@ class AdminAuthController extends Controller
             ], 401);
         }
 
+       
         // Hapus token lama jika ingin satu sesi aktif per admin, atau biarkan untuk multi-device
         $admin->tokens()->delete();
 
         $token = $admin->createToken('admin-token')->plainTextToken;
+
+        // Simpan admin yang baru login sebagai admin aktif terakhir
+        cache()->put('last_active_admin_id', $admin->id_admin, now()->addHours(12));
 
         return response()->json([
             'success' => true,
