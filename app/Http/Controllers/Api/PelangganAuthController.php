@@ -26,7 +26,7 @@ class PelangganAuthController extends Controller
             'no_telepon' => $validated['no_telepon'],
         ]);
 
-        $token = $pelanggan->createToken('pelanggan-token')->plainTextToken;
+        $token = $pelanggan->createToken('pelanggan-token', ['role:pelanggan'])->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -52,7 +52,7 @@ class PelangganAuthController extends Controller
             ], 401);
         }
 
-        $token = $pelanggan->createToken('pelanggan-token')->plainTextToken;
+        $token = $pelanggan->createToken('pelanggan-token', ['role:pelanggan'])->plainTextToken;
 
         return response()->json([
             'success' => true,
